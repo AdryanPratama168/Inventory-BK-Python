@@ -289,7 +289,7 @@ MENU_KATEGORI = {
 
 
 def jalankan_menu(judul, opsi, inv, tampilan=None):
-    """Loop menu: daftar pilihan selalu tampil; hasil aksi berhenti sampai Enter."""
+    """Loop menu: setelah aksi selesai, menu tampil lagi di bawah hasilnya."""
     while True:
         print(f"\n== {judul} ==")
         if tampilan:
@@ -307,7 +307,6 @@ def jalankan_menu(judul, opsi, inv, tampilan=None):
             opsi[pilihan][1](inv)
         except ValueError as e:
             print(f"  ! {e}")
-        input("  0. Kembali: ")
 
 
 def main():
