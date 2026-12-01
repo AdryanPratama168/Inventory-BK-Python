@@ -1,14 +1,3 @@
-"""Inventory BK — sistem inventory barang (kategori bisnis), satu file.
-
-Jalankan : python3 main.py
-Uji      : python3 main.py --check
-
-Tanpa database. DUMMY_* di bawah hanya isi awal: saat start, isinya disalin
-jadi objek Kategori/Barang di memori, dan CRUD mengubah salinan itu. Kode
-dummy tidak pernah ikut berubah, jadi tutup program = data balik ke awal.
-Butuh Python 3.9+.
-"""
-
 import sys
 from dataclasses import dataclass, replace
 from itertools import count
