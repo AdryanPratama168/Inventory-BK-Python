@@ -35,17 +35,25 @@ pernah berubah. Tutup program, data kembali ke kondisi awal.
 | 1. Lihat semua barang | tabel semua barang |
 | 2. Cari barang | cari berdasarkan nama atau SKU |
 | 3. Tambah barang | validasi SKU unik, kategori ada, angka ≥ 0 |
-| 4. Ubah barang | kosongkan input = nilai lama dipertahankan |
-| 5. Hapus barang | dengan konfirmasi y/n |
-| 6. Kelola kategori | tambah / ubah / hapus kategori |
+| 4. Ubah barang | dicari lewat SKU; kosongkan input = nilai lama dipertahankan |
+| 5. Hapus barang | dicari lewat SKU, dengan konfirmasi y/n |
+| 6. Kelola kategori | tambah / ubah / hapus kategori (lewat nama) |
 | 7. Laporan | jumlah jenis barang dan total nilai stok |
 
 Aturan yang dijaga program:
 
-- SKU unik (tidak peka huruf besar/kecil)
-- Nama kategori tidak boleh duplikat
+- SKU unik dan tidak peka huruf besar/kecil — SKU adalah kunci barang
+- Nama kategori unik dan tidak peka huruf besar/kecil — nama adalah kunci kategori
+- Ganti nama kategori otomatis memperbarui kategori semua barang di dalamnya
 - Kategori yang masih dipakai barang **tidak bisa dihapus**
 - Harga dan stok harus bilangan bulat ≥ 0
+
+## Kenapa tanpa nomor ID
+
+Barang dikenali **SKU** dan kategori dikenali **nama**, jadi tidak ada nomor
+urut di layar. Tidak ada nomor yang bolong setelah data dihapus, dan tidak ada
+ID yang bergeser — nomor barang baru tidak akan "aneh" hanya karena ada data
+yang pernah dihapus.
 
 ## Cara kode disusun
 

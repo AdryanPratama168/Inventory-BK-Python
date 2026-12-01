@@ -6,12 +6,14 @@ Uji      : python3 main.py --check
 Tanpa database. DUMMY_* di bawah hanya isi awal: saat start, isinya disalin
 jadi objek Kategori/Barang di memori, dan CRUD mengubah salinan itu. Kode
 dummy tidak pernah ikut berubah, jadi tutup program = data balik ke awal.
+
+Kunci data: SKU untuk barang, nama untuk kategori. Tidak ada nomor ID, jadi
+tidak ada nomor yang bolong setelah ada data dihapus.
 Butuh Python 3.9+.
 """
 
 import sys
 from dataclasses import dataclass, replace
-from itertools import count
 
 # --- data dummy awal: (sku, nama, kategori, harga, stok) ---
 DUMMY_KATEGORI = ["Elektronik", "Alat Tulis", "Makanan"]
@@ -27,7 +29,6 @@ DUMMY_BARANG = [
 # ---------------------------------------------------------------- model
 @dataclass(frozen=True)
 class Kategori:
-    id: int
     nama: str
 
     def __post_init__(self):
@@ -37,10 +38,9 @@ class Kategori:
 
 @dataclass(frozen=True)
 class Barang:
-    id: int
     sku: str
     nama: str
-    kategori_id: int
+    kategori: str
     harga: int
     stok: int
 
@@ -56,35 +56,25 @@ class Inventory:
     """Sumber kebenaran data. Semua aturan bisnis ada di sini, bukan di CLI."""
 
     def __init__(self):
-        self.kategori = {}  # id -> Kategori
-        self.barang = {}    # id -> Barang
-        self._id_kategori = count(1)
-        self._id_barang = count(1)
+        self.kategori = {}  # nama.casefold() -> Kategori
+        self.barang = {}    # sku.casefold()  -> Barang
         for nama in DUMMY_KATEGORI:
             self.tambah_kategori(nama)
         for sku, nama, kat, harga, stok in DUMMY_BARANG:
-            self.tambah_barang(sku, nama, self.kategori_id(kat), harga, stok)
+            self.tambah_barang(sku, nama, kat, harga, stok)
 
     # --- ambil data ---
-    def kategori_by_id(self, kategori_id):
-        if kategori_id not in self.kategori:
-            raise ValueError(f"Kategori id {kategori_id} tidak ada")
-        return self.kategori[kategori_id]
+    def kategori_by_nama(self, nama):
+        k = self.kategori.get(nama.strip().casefold())
+        if not k:
+            raise ValueError(f"Kategori '{nama}' tidak ada")
+        return k
 
-    def barang_by_id(self, barang_id):
-        if barang_id not in self.barang:
-            raise ValueError(f"Barang id {barang_id} tidak ada")
-        return self.barang[barang_id]
-
-    def kategori_id(self, nama):
-        for k in self.kategori.values():
-            if k.nama.casefold() == nama.strip().casefold():
-                return k.id
-        raise ValueError(f"Kategori '{nama}' tidak ada")
-
-    def nama_kategori(self, kategori_id):
-        k = self.kategori.get(kategori_id)
-        return k.nama if k else "-"
+    def barang_by_sku(self, sku):
+        b = self.barang.get(sku.strip().casefold())
+        if not b:
+            raise ValueError(f"Barang dengan SKU '{sku}' tidak ada")
+        return b
 
     def cari_barang(self, kata=""):
         kata = kata.strip().casefold()
@@ -97,55 +87,63 @@ class Inventory:
     # --- CRUD kategori ---
     def tambah_kategori(self, nama):
         nama = nama.strip()
-        if any(k.nama.casefold() == nama.casefold() for k in self.kategori.values()):
+        if nama.casefold() in self.kategori:
             raise ValueError(f"Kategori '{nama}' sudah ada")
-        k = Kategori(next(self._id_kategori), nama)
-        self.kategori[k.id] = k
+        k = Kategori(nama)
+        self.kategori[nama.casefold()] = k
         return k
 
-    def ubah_kategori(self, kategori_id, nama):
-        lama = self.kategori_by_id(kategori_id)
-        if any(k.id != lama.id and k.nama.casefold() == nama.strip().casefold()
-               for k in self.kategori.values()):
-            raise ValueError(f"Kategori '{nama}' sudah ada")
-        self.kategori[kategori_id] = baru = replace(lama, nama=nama.strip())
+    def ubah_kategori(self, nama_lama, nama_baru):
+        """Ganti nama kategori sekaligus memperbarui semua barang di dalamnya."""
+        lama = self.kategori.pop(nama_lama.strip().casefold(), None)
+        if not lama:
+            raise ValueError(f"Kategori '{nama_lama}' tidak ada")
+        nama_baru = nama_baru.strip()
+        if nama_baru.casefold() in self.kategori:
+            raise ValueError(f"Kategori '{nama_baru}' sudah ada")
+        self.kategori[nama_baru.casefold()] = baru = replace(lama, nama=nama_baru)
+        for sku, b in self.barang.items():
+            if b.kategori.casefold() == lama.nama.casefold():
+                self.barang[sku] = replace(b, kategori=baru.nama)
         return baru
 
-    def hapus_kategori(self, kategori_id):
-        k = self.kategori_by_id(kategori_id)
-        dipakai = [b.nama for b in self.barang.values() if b.kategori_id == k.id]
+    def hapus_kategori(self, nama):
+        k = self.kategori.get(nama.strip().casefold())
+        if not k:
+            raise ValueError(f"Kategori '{nama}' tidak ada")
+        dipakai = [b for b in self.barang.values()
+                   if b.kategori.casefold() == k.nama.casefold()]
         if dipakai:
-            contoh = ", ".join(dipakai[:3]) + ("..." if len(dipakai) > 3 else "")
+            contoh = ", ".join(b.sku for b in dipakai[:3])
             raise ValueError(f"Kategori '{k.nama}' masih dipakai "
                              f"{len(dipakai)} barang: {contoh}")
-        del self.kategori[kategori_id]
-        return k
+        return self.kategori.pop(k.nama.casefold())
 
     # --- CRUD barang ---
-    def _cek_sku_unik(self, sku, kecuali=None):
-        sku = sku.strip().casefold()
-        if any(b.sku.casefold() == sku and b.id != kecuali for b in self.barang.values()):
+    def tambah_barang(self, sku, nama, kategori, harga, stok=0):
+        self.kategori_by_nama(kategori)                 # kategori harus ada
+        if sku.strip().casefold() in self.barang:
             raise ValueError(f"SKU '{sku}' sudah dipakai barang lain")
-
-    def tambah_barang(self, sku, nama, kategori_id, harga, stok=0):
-        self.kategori_by_id(kategori_id)
-        self._cek_sku_unik(sku)
-        b = Barang(next(self._id_barang), sku.strip(), nama.strip(),
-                   kategori_id, harga, stok)
-        self.barang[b.id] = b
+        b = Barang(sku.strip(), nama.strip(),
+                   self.kategori_by_nama(kategori).nama, harga, stok)
+        self.barang[b.sku.casefold()] = b
         return b
 
-    def ubah_barang(self, barang_id, **perubahan):
-        """ubah_barang(id, stok=2) — field yang tidak disebut tetap."""
-        baru = replace(self.barang_by_id(barang_id), **perubahan)
-        self.kategori_by_id(baru.kategori_id)
-        self._cek_sku_unik(baru.sku, kecuali=barang_id)
-        self.barang[barang_id] = baru
+    def ubah_barang(self, sku_lama, **perubahan):
+        """ubah_barang("ELK-002", stok=2) — field yang tidak disebut tetap."""
+        lama = self.barang_by_sku(sku_lama)
+        baru = replace(lama, **perubahan)
+        self.kategori_by_nama(baru.kategori)
+        if baru.sku.casefold() != lama.sku.casefold():
+            if baru.sku.casefold() in self.barang:
+                raise ValueError(f"SKU '{baru.sku}' sudah dipakai barang lain")
+            del self.barang[lama.sku.casefold()]
+        self.barang[baru.sku.casefold()] = baru
         return baru
 
-    def hapus_barang(self, barang_id):
-        b = self.barang_by_id(barang_id)
-        del self.barang[barang_id]
+    def hapus_barang(self, sku):
+        b = self.barang_by_sku(sku)
+        del self.barang[b.sku.casefold()]
         return b
 
 
@@ -166,13 +164,12 @@ def tabel(header, rows):
 def tampil_barang(inv, daftar=None):
     # pakai `is None`, bukan `or` -- list kosong harus tampil kosong, bukan semua
     sumber = inv.barang.values() if daftar is None else daftar
-    tabel(("ID", "SKU", "Nama", "Kategori", "Harga", "Stok"),
-          [(b.id, b.sku, b.nama, inv.nama_kategori(b.kategori_id),
-            rupiah(b.harga), b.stok) for b in sumber])
+    tabel(("SKU", "Nama", "Kategori", "Harga", "Stok"),
+          [(b.sku, b.nama, b.kategori, rupiah(b.harga), b.stok) for b in sumber])
 
 
 def tampil_kategori(inv):
-    tabel(("ID", "Nama"), [(k.id, k.nama) for k in inv.kategori.values()])
+    tabel(("Kategori",), [(k.nama,) for k in inv.kategori.values()])
 
 
 # ---------------------------------------------------------------- input
@@ -194,11 +191,6 @@ def konfirmasi(prompt):
     return input(f"{prompt} [y/n]: ").strip().lower() == "y"
 
 
-def pilih_id(inv, tampilkan):
-    tampilkan(inv)
-    return tanya_angka("  ID: ")
-
-
 # ---------------------------------------------------------------- aksi menu
 def aksi_lihat(inv):
     tampil_barang(inv)
@@ -210,31 +202,30 @@ def aksi_cari(inv):
 
 def aksi_tambah(inv):
     sku, nama = tanya("SKU: "), tanya("Nama: ")
-    kategori_id = pilih_id(inv, tampil_kategori)
+    tampil_kategori(inv)
+    kategori = tanya("Kategori: ")
     harga = tanya_angka("Harga (Rp): ", 0)
     stok = tanya_angka("Stok: ", 0)
-    b = inv.tambah_barang(sku, nama, kategori_id, harga, stok)
-    print(f"  OK: {b.nama} ({b.sku}) ditambahkan, ID {b.id}")
+    b = inv.tambah_barang(sku, nama, kategori, harga, stok)
+    print(f"  OK: {b.nama} ({b.sku}) ditambahkan")
 
 
 def aksi_ubah(inv):
-    b = inv.barang_by_id(pilih_id(inv, tampil_barang))
-    print("  (kosongkan = nilai tetap)")
+    b = inv.barang_by_sku(tanya("SKU barang yang diubah: "))
+    print(f"  Mengubah {b.sku} - {b.nama}  (kosongkan = nilai tetap)")
     sku = tanya(f"  SKU [{b.sku}]: ", b.sku)
     nama = tanya(f"  Nama [{b.nama}]: ", b.nama)
-    kategori_id = tanya_angka(
-        f"  ID kategori [{b.kategori_id} - {inv.nama_kategori(b.kategori_id)}]: ",
-        b.kategori_id)
-    inv.ubah_barang(b.id, sku=sku, nama=nama, kategori_id=kategori_id,
+    kategori = tanya(f"  Kategori [{b.kategori}]: ", b.kategori)
+    inv.ubah_barang(b.sku, sku=sku, nama=nama, kategori=kategori,
                     harga=tanya_angka(f"  Harga [{b.harga}]: ", b.harga),
                     stok=tanya_angka(f"  Stok [{b.stok}]: ", b.stok))
     print("  OK: data barang diperbarui")
 
 
 def aksi_hapus(inv):
-    b = inv.barang_by_id(pilih_id(inv, tampil_barang))
+    b = inv.barang_by_sku(tanya("SKU barang yang dihapus: "))
     if konfirmasi(f"  Hapus {b.sku} - {b.nama}?"):
-        inv.hapus_barang(b.id)
+        inv.hapus_barang(b.sku)
         print("  OK: barang dihapus")
     else:
         print("  Dibatalkan")
@@ -242,20 +233,20 @@ def aksi_hapus(inv):
 
 def aksi_kategori_tambah(inv):
     k = inv.tambah_kategori(tanya("  Nama kategori: "))
-    print(f"  OK: kategori '{k.nama}' ditambahkan, ID {k.id}")
+    print(f"  OK: kategori '{k.nama}' ditambahkan")
 
 
 def aksi_kategori_ubah(inv):
-    k = inv.kategori_by_id(tanya_angka("  ID kategori: "))
-    nama = tanya(f"  Nama baru [{k.nama}]: ", k.nama)
-    inv.ubah_kategori(k.id, nama)
+    nama = tanya("  Nama kategori yang diubah: ")
+    baru = tanya("  Nama baru: ")
+    inv.ubah_kategori(nama, baru)
     print("  OK: kategori diperbarui")
 
 
 def aksi_kategori_hapus(inv):
-    k = inv.kategori_by_id(tanya_angka("  ID kategori: "))
-    if konfirmasi(f"  Hapus kategori '{k.nama}'?"):
-        inv.hapus_kategori(k.id)
+    nama = tanya("  Nama kategori yang dihapus: ")
+    if konfirmasi(f"  Hapus kategori '{nama}'?"):
+        inv.hapus_kategori(nama)
         print("  OK: kategori dihapus")
     else:
         print("  Dibatalkan")
@@ -329,7 +320,6 @@ def main():
 # ---------------------------------------------------------------- uji
 def selfcheck():
     inv = Inventory()
-    kategori_elektronik = inv.kategori_id("Elektronik")
 
     def _cek(gagal, fn, *args, **kw):
         try:
@@ -341,39 +331,44 @@ def selfcheck():
     # kategori
     minuman = inv.tambah_kategori("Minuman")
     _cek("kategori duplikat harus ditolak", inv.tambah_kategori, "elektronik")
-    _cek("hapus kategori terpakai harus ditolak",
-         inv.hapus_kategori, kategori_elektronik)
+    _cek("hapus kategori terpakai harus ditolak", inv.hapus_kategori, "Elektronik")
     _cek("nama kategori kosong harus ditolak", inv.tambah_kategori, "  ")
 
     # barang
-    b = inv.tambah_barang("MIN-001", "Teh Botol", minuman.id, 5_000, 10)
-    assert inv.barang_by_id(b.id).nama == "Teh Botol"
+    b = inv.tambah_barang("MIN-001", "Teh Botol", minuman.nama, 5_000, 10)
+    assert inv.barang_by_sku("MIN-001").nama == "Teh Botol"
     assert b in inv.cari_barang("min-")          # cari SKU tidak peka huruf
     assert b in inv.cari_barang("TEH")           # cari nama tidak peka huruf
     _cek("SKU duplikat harus ditolak",
-         inv.tambah_barang, "MIN-001", "Lain", minuman.id, 1_000)
+         inv.tambah_barang, "MIN-001", "Lain", "Minuman", 1_000)
     _cek("harga negatif harus ditolak",
-         inv.tambah_barang, "X-1", "Negatif", minuman.id, -1)
+         inv.tambah_barang, "X-1", "Negatif", "Minuman", -1)
     _cek("kategori tidak ada harus ditolak",
-         inv.tambah_barang, "X-2", "Y", 999, 1)
+         inv.tambah_barang, "X-2", "Y", "Ngawur", 1)
 
     # ubah sebagian field, field lain tetap
-    ubah = inv.ubah_barang(b.id, stok=0)
+    ubah = inv.ubah_barang("MIN-001", stok=0)
     assert (ubah.stok, ubah.nama, ubah.harga) == (0, "Teh Botol", 5_000)
     _cek("ubah ke SKU yang dipakai barang lain harus ditolak",
-         inv.ubah_barang, b.id, sku="ELK-001")
+         inv.ubah_barang, "MIN-001", sku="ELK-001")
+
+    # ganti SKU ikut memindahkan kunci
+    inv.ubah_barang("MIN-001", sku="MIN-002")
+    assert inv.barang_by_sku("MIN-002").sku == "MIN-002"
+    _cek("SKU lama harus hilang", inv.barang_by_sku, "MIN-001")
+
+    # rename kategori memperbarui barang di dalamnya
+    inv.ubah_kategori("Minuman", "Minuman Kemasan")
+    assert inv.barang_by_sku("MIN-002").kategori == "Minuman Kemasan"
 
     # hapus
     jumlah = len(inv.barang)
-    inv.hapus_barang(b.id)
+    inv.hapus_barang("MIN-002")
     assert len(inv.barang) == jumlah - 1
-    _cek("hapus barang yang tidak ada harus ditolak", inv.hapus_barang, 999)
-
-    # kategori baru bisa dihapus setelah semua barangnya hilang
-    for bid in [x.id for x in inv.barang.values() if x.kategori_id == minuman.id]:
-        inv.hapus_barang(bid)
-    inv.hapus_kategori(minuman.id)
-    assert minuman.id not in inv.kategori
+    _cek("hapus barang yang tidak ada harus ditolak", inv.hapus_barang, "XXX")
+    inv.ubah_kategori("Minuman Kemasan", "Minuman")
+    inv.hapus_kategori("Minuman")                # sekarang sudah kosong
+    assert not any(k.nama == "Minuman" for k in inv.kategori.values())
 
     # cari: kata acak harus kosong, bukan semua data
     assert inv.cari_barang("zzzqqq") == []
