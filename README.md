@@ -21,7 +21,7 @@ Data awal ada di bagian atas `main.py`:
 
 ```python
 DUMMY_KATEGORI = ["Elektronik", "Alat Tulis", "Makanan"]
-DUMMY_BARANG = [("ELK-001", "Kabel HDMI 2m", "Elektronik", 45_000, 12, 5), ...]
+DUMMY_BARANG = [("ELK-001", "Kabel HDMI 2m", "Elektronik", 45_000, 12), ...]
 ```
 
 Saat program start, dummy ini **disalin** jadi objek `Kategori`/`Barang` di
@@ -38,14 +38,14 @@ pernah berubah. Tutup program, data kembali ke kondisi awal.
 | 4. Ubah barang | kosongkan input = nilai lama dipertahankan |
 | 5. Hapus barang | dengan konfirmasi y/n |
 | 6. Kelola kategori | tambah / ubah / hapus kategori |
-| 7. Laporan | stok menipis (stok ≤ stok min), jumlah jenis, total nilai stok |
+| 7. Laporan | daftar stok habis (stok = 0), jumlah jenis, total nilai stok |
 
 Aturan yang dijaga program:
 
 - SKU unik (tidak peka huruf besar/kecil)
 - Nama kategori tidak boleh duplikat
 - Kategori yang masih dipakai barang **tidak bisa dihapus**
-- Harga, stok, stok minimum harus bilangan bulat ≥ 0
+- Harga dan stok harus bilangan bulat ≥ 0
 
 ## Cara kode disusun
 

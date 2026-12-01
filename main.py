@@ -13,14 +13,14 @@ import sys
 from dataclasses import dataclass, replace
 from itertools import count
 
-# --- data dummy awal: (sku, nama, kategori, harga, stok, stok_min) ---
+# --- data dummy awal: (sku, nama, kategori, harga, stok) ---
 DUMMY_KATEGORI = ["Elektronik", "Alat Tulis", "Makanan"]
 DUMMY_BARANG = [
-    ("ELK-001", "Kabel HDMI 2m", "Elektronik", 45_000, 12, 5),
-    ("ELK-002", "Mouse Wireless", "Elektronik", 120_000, 3, 5),
-    ("ATK-001", "Pulpen Gel Hitam", "Alat Tulis", 3_500, 100, 20),
-    ("ATK-002", "Buku Tulis 58 Lembar", "Alat Tulis", 6_000, 8, 10),
-    ("MKN-001", "Air Mineral 600ml", "Makanan", 3_000, 48, 24),
+    ("ELK-001", "Kabel HDMI 2m", "Elektronik", 45_000, 12),
+    ("ELK-002", "Mouse Wireless", "Elektronik", 120_000, 3),
+    ("ATK-001", "Pulpen Gel Hitam", "Alat Tulis", 3_500, 100),
+    ("ATK-002", "Buku Tulis 58 Lembar", "Alat Tulis", 6_000, 8),
+    ("MKN-001", "Air Mineral 600ml", "Makanan", 3_000, 48),
 ]
 
 
@@ -43,13 +43,12 @@ class Barang:
     kategori_id: int
     harga: int
     stok: int
-    stok_min: int
 
     def __post_init__(self):
         if not self.sku.strip() or not self.nama.strip():
             raise ValueError("SKU dan nama barang tidak boleh kosong")
-        if min(self.harga, self.stok, self.stok_min) < 0:
-            raise ValueError("Harga, stok, dan stok minimum harus >= 0")
+        if min(self.harga, self.stok) < 0:
+            raise ValueError("Harga dan stok harus >= 0")
 
 
 # ---------------------------------------------------------------- logika
@@ -63,8 +62,8 @@ class Inventory:
         self._id_barang = count(1)
         for nama in DUMMY_KATEGORI:
             self.tambah_kategori(nama)
-        for sku, nama, kat, harga, stok, stok_min in DUMMY_BARANG:
-            self.tambah_barang(sku, nama, self.kategori_id(kat), harga, stok, stok_min)
+        for sku, nama, kat, harga, stok in DUMMY_BARANG:
+            self.tambah_barang(sku, nama, self.kategori_id(kat), harga, stok)
 
     # --- ambil data ---
     def kategori_by_id(self, kategori_id):
@@ -92,9 +91,8 @@ class Inventory:
         return [b for b in self.barang.values()
                 if kata in b.nama.casefold() or kata in b.sku.casefold()]
 
-    def stok_menipis(self):
-        return sorted((b for b in self.barang.values() if b.stok <= b.stok_min),
-                      key=lambda b: b.stok - b.stok_min)
+    def stok_habis(self):
+        return [b for b in self.barang.values() if b.stok == 0]
 
     def total_nilai(self):
         return sum(b.harga * b.stok for b in self.barang.values())
@@ -132,11 +130,11 @@ class Inventory:
         if any(b.sku.casefold() == sku and b.id != kecuali for b in self.barang.values()):
             raise ValueError(f"SKU '{sku}' sudah dipakai barang lain")
 
-    def tambah_barang(self, sku, nama, kategori_id, harga, stok=0, stok_min=0):
+    def tambah_barang(self, sku, nama, kategori_id, harga, stok=0):
         self.kategori_by_id(kategori_id)
         self._cek_sku_unik(sku)
         b = Barang(next(self._id_barang), sku.strip(), nama.strip(),
-                   kategori_id, harga, stok, stok_min)
+                   kategori_id, harga, stok)
         self.barang[b.id] = b
         return b
 
@@ -171,9 +169,9 @@ def tabel(header, rows):
 def tampil_barang(inv, daftar=None):
     # pakai `is None`, bukan `or` -- list kosong harus tampil kosong, bukan semua
     sumber = inv.barang.values() if daftar is None else daftar
-    tabel(("ID", "SKU", "Nama", "Kategori", "Harga", "Stok", "Min"),
+    tabel(("ID", "SKU", "Nama", "Kategori", "Harga", "Stok"),
           [(b.id, b.sku, b.nama, inv.nama_kategori(b.kategori_id),
-            rupiah(b.harga), b.stok, b.stok_min) for b in sumber])
+            rupiah(b.harga), b.stok) for b in sumber])
 
 
 def tampil_kategori(inv):
@@ -218,8 +216,7 @@ def aksi_tambah(inv):
     kategori_id = pilih_id(inv, tampil_kategori)
     harga = tanya_angka("Harga (Rp): ", 0)
     stok = tanya_angka("Stok: ", 0)
-    stok_min = tanya_angka("Stok minimum: ", 0)
-    b = inv.tambah_barang(sku, nama, kategori_id, harga, stok, stok_min)
+    b = inv.tambah_barang(sku, nama, kategori_id, harga, stok)
     print(f"  OK: {b.nama} ({b.sku}) ditambahkan, ID {b.id}")
 
 
@@ -233,8 +230,7 @@ def aksi_ubah(inv):
         b.kategori_id)
     inv.ubah_barang(b.id, sku=sku, nama=nama, kategori_id=kategori_id,
                     harga=tanya_angka(f"  Harga [{b.harga}]: ", b.harga),
-                    stok=tanya_angka(f"  Stok [{b.stok}]: ", b.stok),
-                    stok_min=tanya_angka(f"  Stok min [{b.stok_min}]: ", b.stok_min))
+                    stok=tanya_angka(f"  Stok [{b.stok}]: ", b.stok))
     print("  OK: data barang diperbarui")
 
 
@@ -269,8 +265,8 @@ def aksi_kategori_hapus(inv):
 
 
 def aksi_laporan(inv):
-    print("  Stok menipis (stok <= stok minimum):")
-    tampil_barang(inv, inv.stok_menipis())
+    print("  Stok habis (stok = 0):")
+    tampil_barang(inv, inv.stok_habis())
     print(f"\n  Jumlah jenis barang : {len(inv.barang)}")
     print(f"  Total nilai stok    : {rupiah(inv.total_nilai())}")
 
@@ -358,7 +354,7 @@ def selfcheck():
     _cek("nama kategori kosong harus ditolak", inv.tambah_kategori, "  ")
 
     # barang
-    b = inv.tambah_barang("MIN-001", "Teh Botol", minuman.id, 5_000, 10, 5)
+    b = inv.tambah_barang("MIN-001", "Teh Botol", minuman.id, 5_000, 10)
     assert inv.barang_by_id(b.id).nama == "Teh Botol"
     assert b in inv.cari_barang("min-")          # cari SKU tidak peka huruf
     assert b in inv.cari_barang("TEH")           # cari nama tidak peka huruf
@@ -370,9 +366,9 @@ def selfcheck():
          inv.tambah_barang, "X-2", "Y", 999, 1)
 
     # ubah sebagian field, field lain tetap
-    ubah = inv.ubah_barang(b.id, stok=2)
-    assert (ubah.stok, ubah.nama, ubah.harga) == (2, "Teh Botol", 5_000)
-    assert ubah in inv.stok_menipis()             # 2 <= 5
+    ubah = inv.ubah_barang(b.id, stok=0)
+    assert (ubah.stok, ubah.nama, ubah.harga) == (0, "Teh Botol", 5_000)
+    assert ubah in inv.stok_habis()
     _cek("ubah ke SKU yang dipakai barang lain harus ditolak",
          inv.ubah_barang, b.id, sku="ELK-001")
 
