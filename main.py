@@ -91,9 +91,6 @@ class Inventory:
         return [b for b in self.barang.values()
                 if kata in b.nama.casefold() or kata in b.sku.casefold()]
 
-    def stok_habis(self):
-        return [b for b in self.barang.values() if b.stok == 0]
-
     def total_nilai(self):
         return sum(b.harga * b.stok for b in self.barang.values())
 
@@ -265,10 +262,8 @@ def aksi_kategori_hapus(inv):
 
 
 def aksi_laporan(inv):
-    print("  Stok habis (stok = 0):")
-    tampil_barang(inv, inv.stok_habis())
-    print(f"\n  Jumlah jenis barang : {len(inv.barang)}")
-    print(f"  Total nilai stok    : {rupiah(inv.total_nilai())}")
+    print("  Jumlah jenis barang :", len(inv.barang))
+    print("  Total nilai stok    :", rupiah(inv.total_nilai()))
 
 
 # ---------------------------------------------------------------- menu
@@ -358,7 +353,6 @@ def selfcheck():
     # ubah sebagian field, field lain tetap
     ubah = inv.ubah_barang(b.id, stok=0)
     assert (ubah.stok, ubah.nama, ubah.harga) == (0, "Teh Botol", 5_000)
-    assert ubah in inv.stok_habis()
     _cek("ubah ke SKU yang dipakai barang lain harus ditolak",
          inv.ubah_barang, b.id, sku="ELK-001")
 

@@ -38,7 +38,7 @@ pernah berubah. Tutup program, data kembali ke kondisi awal.
 | 4. Ubah barang | kosongkan input = nilai lama dipertahankan |
 | 5. Hapus barang | dengan konfirmasi y/n |
 | 6. Kelola kategori | tambah / ubah / hapus kategori |
-| 7. Laporan | daftar stok habis (stok = 0), jumlah jenis, total nilai stok |
+| 7. Laporan | jumlah jenis barang dan total nilai stok |
 
 Aturan yang dijaga program:
 
