@@ -312,7 +312,8 @@ def jalankan_menu(judul, opsi, inv, tampilan=None):
                 continue
         except ValueError as e:
             print(f"  ! {e}")
-        # layar hasil: hanya jalan keluar, tidak mengulang daftar menu
+        # layar hasil: judul menu + hanya "0. Kembali", tanpa daftar pilihan
+        print(f"\n== {judul} ==")
         print("  0. Kembali")
         input("Pilih: ")
 
