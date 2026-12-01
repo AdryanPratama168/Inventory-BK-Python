@@ -169,9 +169,11 @@ def tabel(header, rows):
 
 
 def tampil_barang(inv, daftar=None):
+    # pakai `is None`, bukan `or` -- list kosong harus tampil kosong, bukan semua
+    sumber = inv.barang.values() if daftar is None else daftar
     tabel(("ID", "SKU", "Nama", "Kategori", "Harga", "Stok", "Min"),
           [(b.id, b.sku, b.nama, inv.nama_kategori(b.kategori_id),
-            rupiah(b.harga), b.stok, b.stok_min) for b in (daftar or inv.barang.values())])
+            rupiah(b.harga), b.stok, b.stok_min) for b in sumber])
 
 
 def tampil_kategori(inv):
@@ -385,6 +387,11 @@ def selfcheck():
         inv.hapus_barang(bid)
     inv.hapus_kategori(minuman.id)
     assert minuman.id not in inv.kategori
+
+    # cari: kata acak harus kosong, bukan semua data
+    assert inv.cari_barang("zzzqqq") == []
+    assert inv.cari_barang("") == list(inv.barang.values())
+    assert inv.cari_barang("   ") == list(inv.barang.values())
 
     # hitungan & sumber dummy utuh
     assert inv.total_nilai() == sum(x.harga * x.stok for x in inv.barang.values())
