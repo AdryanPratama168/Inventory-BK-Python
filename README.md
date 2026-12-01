@@ -3,19 +3,21 @@
 Tugas semester 1. Program CLI Python untuk mengelola data barang & kategori
 toko, lengkap dengan CRUD dan laporan stok.
 
-**Tanpa database.** Semua data hidup di memori selama program berjalan.
+**Tanpa database** dan **satu file saja**. Semua data hidup di memori selama
+program berjalan.
 
 ## Cara jalanin
 
 ```bash
-python3 main.py
+python3 main.py            # jalankan program
+python3 main.py --check    # uji logika CRUD
 ```
 
 Tidak perlu `pip install` apa pun — murni Python standard library.
 
 ## Data dummy
 
-Data awal didefinisikan di bagian atas `inventory.py`:
+Data awal didefinisikan di bagian atas `main.py`:
 
 ```python
 DUMMY_KATEGORI = ["Elektronik", "Alat Tulis", "Makanan"]
@@ -48,15 +50,14 @@ Aturan yang dijaga program:
 ## Struktur file
 
 ```
-inventory.py   # dataclass Kategori & Barang, data dummy, logika CRUD + laporan
-main.py        # menu terminal, input, validasi, tampilan tabel
-selfcheck.py   # uji otomatis logika CRUD (python3 selfcheck.py)
+main.py     # dataclass + data dummy + logika CRUD + menu CLI (satu file)
+README.md
 ```
 
 ## Uji
 
 ```bash
-python3 selfcheck.py
+python3 main.py --check
 ```
 
 Output yang diharapkan: `OK: semua self-check lulus`
