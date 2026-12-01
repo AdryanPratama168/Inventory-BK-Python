@@ -267,8 +267,12 @@ def aksi_laporan(inv):
 
 
 # ---------------------------------------------------------------- menu
+SUBMENU = object()  # aksi yang punya loop sendiri: tidak butuh layar hasil
+
+
 def aksi_kategori(inv):
     jalankan_menu("Kelola Kategori", MENU_KATEGORI, inv, tampil_kategori)
+    return SUBMENU
 
 
 MENU_UTAMA = {
@@ -289,7 +293,7 @@ MENU_KATEGORI = {
 
 
 def jalankan_menu(judul, opsi, inv, tampilan=None):
-    """Loop menu: setelah aksi selesai, menu tampil lagi di bawah hasilnya."""
+    """Menu penuh -> aksi -> layar hasil yang isinya cuma "0. Kembali" -> menu lagi."""
     while True:
         print(f"\n== {judul} ==")
         if tampilan:
@@ -304,9 +308,13 @@ def jalankan_menu(judul, opsi, inv, tampilan=None):
             print("  ! Pilihan tidak ada")
             continue
         try:
-            opsi[pilihan][1](inv)
+            if opsi[pilihan][1](inv) is SUBMENU:
+                continue
         except ValueError as e:
             print(f"  ! {e}")
+        # layar hasil: hanya jalan keluar, tidak mengulang daftar menu
+        print("  0. Kembali")
+        input("Pilih: ")
 
 
 def main():
