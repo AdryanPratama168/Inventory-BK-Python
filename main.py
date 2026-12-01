@@ -312,10 +312,9 @@ def jalankan_menu(judul, opsi, inv, tampilan=None):
                 continue
         except ValueError as e:
             print(f"  ! {e}")
-        # layar hasil: judul menu + hanya "0. Kembali", tanpa daftar pilihan
-        print(f"\n== {judul} ==")
-        print("  0. Kembali")
-        input("Pilih: ")
+        # layar hasil: hanya menerima 0 untuk kembali
+        while input("\n== " + judul + " ==\n  0. Kembali\nPilih: ").strip() != "0":
+            print("  ! Masukkan 0 untuk kembali")
 
 
 def main():
