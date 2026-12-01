@@ -274,8 +274,12 @@ def aksi_laporan(inv):
 
 
 # ---------------------------------------------------------------- menu
+LANJUT = object()  # tanda: aksi sudah punya layarnya sendiri, jangan beri jeda
+
+
 def aksi_kategori(inv):
-    jalankan_menu("Kelola Kategori", MENU_KATEGORI, inv, tampil_kategori)
+    jalankan_menu("Kelola Kategori", MENU_KATEGORI, inv, tampil_kategori, jeda=False)
+    return LANJUT
 
 
 MENU_UTAMA = {
@@ -295,8 +299,12 @@ MENU_KATEGORI = {
 }
 
 
-def jalankan_menu(judul, opsi, inv, tampilan=None):
-    """Loop menu generik: tampil daftar, baca pilihan, jalankan aksinya."""
+def jalankan_menu(judul, opsi, inv, tampilan=None, jeda=True):
+    """Loop menu generik: tampil daftar, baca pilihan, jalankan aksinya.
+
+    jeda=True berhenti di layar hasil dengan "0. Kembali" sebelum menu tampil
+    lagi. Submenu memakai jeda=False karena daftarnya sudah tampil sendiri.
+    """
     while True:
         print(f"\n== {judul} ==")
         if tampilan:
@@ -311,9 +319,12 @@ def jalankan_menu(judul, opsi, inv, tampilan=None):
             print("  ! Pilihan tidak ada")
             continue
         try:
-            opsi[pilihan][1](inv)
+            if opsi[pilihan][1](inv) is not LANJUT and jeda:
+                input("  0. Kembali: ")
         except ValueError as e:
             print(f"  ! {e}")
+            if jeda:
+                input("  0. Kembali: ")
 
 
 def main():
