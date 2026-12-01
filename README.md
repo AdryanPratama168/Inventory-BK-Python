@@ -13,20 +13,20 @@ python3 main.py            # jalankan program
 python3 main.py --check    # uji logika CRUD
 ```
 
-Tidak perlu `pip install` apa pun — murni Python standard library.
+Butuh Python 3.9+, tanpa `pip install` apa pun (murni standard library).
 
 ## Data dummy
 
-Data awal didefinisikan di bagian atas `main.py`:
+Data awal ada di bagian atas `main.py`:
 
 ```python
 DUMMY_KATEGORI = ["Elektronik", "Alat Tulis", "Makanan"]
-DUMMY_BARANG = [("ELK-001", "Kabel HDMI 2m", "Elektronik", 45000, 12, 5), ...]
+DUMMY_BARANG = [("ELK-001", "Kabel HDMI 2m", "Elektronik", 45_000, 12, 5), ...]
 ```
 
-Saat program start, dummy ini **disalin** ke objek `Kategori`/`Barang`.
-Semua tambah/ubah/hapus hanya mengubah salinan di memori — kode dummy tidak
-pernah berubah. Tutup program, data kembali ke kondisi dummy awal.
+Saat program start, dummy ini **disalin** jadi objek `Kategori`/`Barang` di
+memori. Semua tambah/ubah/hapus hanya mengubah salinan itu — kode dummy tidak
+pernah berubah. Tutup program, data kembali ke kondisi awal.
 
 ## Fitur
 
@@ -47,12 +47,20 @@ Aturan yang dijaga program:
 - Kategori yang masih dipakai barang **tidak bisa dihapus**
 - Harga, stok, stok minimum harus bilangan bulat ≥ 0
 
-## Struktur file
+## Cara kode disusun
 
 ```
-main.py     # dataclass + data dummy + logika CRUD + menu CLI (satu file)
-README.md
+DUMMY_*        data awal
+Kategori       dataclass frozen, validasi di __post_init__
+Barang         dataclass frozen, validasi di __post_init__
+Inventory      semua aturan bisnis (CRUD, cari, laporan)
+aksi_*         satu fungsi per perintah menu
+jalankan_menu  satu loop menu generik, dipakai menu utama & menu kategori
+selfcheck()    uji logika, jalankan dengan --check
 ```
+
+Model dibuat `frozen`, jadi setiap perubahan lewat `Inventory` memakai
+`dataclasses.replace()` — tidak ada objek yang termutasi diam-diam dari CLI.
 
 ## Uji
 
