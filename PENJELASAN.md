@@ -56,11 +56,19 @@ import sys
 from dataclasses import dataclass, replace
 ```
 
-`import` artinya "pinjam alat dari Python". Dua alat yang dipinjam:
+`import` artinya "pinjam alat dari Python". Yang dipinjam di `main.py`:
 
-- **`sys`** → untuk membaca apa yang diketik orang setelah `python3 main.py`.
-  Dipakai supaya `--check` bisa menjalankan mode uji, bukan mode aplikasi.
 - **`dataclass`, `replace`** → alat pembuat "cetakan data" (dijelaskan di Bagian 3).
+
+File `selfcheck.py` punya import sendiri:
+
+```python
+from main import DUMMY_BARANG, Inventory
+```
+
+Artinya: "ambil `DUMMY_BARANG` dan `Inventory` dari file `main.py`". Jadi uji
+memakai kode yang sama persis dengan aplikasi — kalau aplikasi rusak, uji ikut
+menangkapnya.
 
 ---
 
@@ -770,20 +778,14 @@ def main():
 
 ```python
 if __name__ == "__main__":
-    if "--check" in sys.argv:
-        selfcheck()
-    else:
-        try:
-            main()
-        except (KeyboardInterrupt, EOFError):
-            print("\nDibatalkan. Keluar.")
+    try:
+        main()
+    except (KeyboardInterrupt, EOFError):
+        print("\nDibatalkan. Keluar.")
 ```
 
 `if __name__ == "__main__":` → "jalankan ini **hanya** kalau file ini dieksekusi
 langsung (`python3 main.py`), bukan diimpor file lain". Pola standar Python.
-
-`"--check" in sys.argv` → cek apakah user mengetik `--check` setelah nama file.
-Kalau iya, jalankan uji otomatis, bukan aplikasi.
 
 `KeyboardInterrupt` = user menekan Ctrl+C.
 `EOFError` = input tiba-tiba habis (stream ditutup).
@@ -793,7 +795,19 @@ tumpukan error merah yang menakutkan.
 
 ---
 
-## Bagian 10 — `selfcheck()`: uji otomatis
+## Bagian 10 — `selfcheck.py`: uji otomatis
+
+Uji ini **tidak ada di `main.py`** (supaya file aplikasi tetap ringkas), tapi di
+file terpisah `selfcheck.py`. Karena itu uji bisa mengganggu aplikasi — kalau
+kamu hapus `selfcheck.py`, program tetap jalan normal.
+
+Isi `selfcheck.py` dimulai dengan meminjam isi `main.py`:
+
+```python
+from main import DUMMY_BARANG, Inventory
+```
+
+Lalu fungsi ujinya, bentuknya seperti ini:
 
 ```python
 def selfcheck():
@@ -830,11 +844,18 @@ Self-check menguji hal-hal yang mudah rusak tanpa disadari, misalnya:
 Cara jalankan:
 
 ```bash
-python3 main.py --check
+python3 selfcheck.py
 ```
 
 Kalau semua lulus, keluar: `OK: semua self-check lulus`. Kalau ada yang rusak,
-program berhenti dengan pesan yang menyebut bagian mana yang gagal.
+program berhenti dengan pesan yang menyebut bagian mana yang gagal. Contoh nyata
+— kalau validasi harga negatif dihapus dari `main.py`, hasilnya:
+
+```
+AssertionError: harga negatif harus ditolak
+```
+
+Nama pesannya langsung memberitahu aturan mana yang rusak.
 
 ---
 
@@ -883,3 +904,19 @@ Karena tidak ada database dan tidak ada file. Semua data hanya ada di RAM
 selama program hidup. Ini memang permintaan tugas. Kalau nanti mau data
 tersimpan, yang perlu ditambah hanya dua fungsi: simpan ke file saat keluar,
 muat dari file saat start — logika CRUD tidak perlu diubah sama sekali.
+
+---
+
+## Bagian 11 — Kenapa uji dipisah ke file sendiri
+
+`selfcheck()` sama sekali tidak dipakai saat aplikasi berjalan. Fungsi itu hanya
+dijalankan kalau kamu memanggil `python3 selfcheck.py`. Konsekuensinya:
+
+| Yang kamu hapus | Akibat |
+|---|---|
+| `selfcheck.py` | aplikasi jalan normal, uji hilang |
+| fungsi `selfcheck()` di `main.py` (kalau masih satu file) | `python3 main.py --check` error `NameError` |
+
+Itu sebabnya sekarang dipisah: `main.py` bersih dari urusan pengujian, sementara
+uji tetap tersedia dan tetap menguji kode yang sama (karena mengimpor `Inventory`
+dari `main.py`).

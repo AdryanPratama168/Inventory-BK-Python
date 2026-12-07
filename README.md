@@ -10,7 +10,7 @@ program berjalan.
 
 ```bash
 python3 main.py            # jalankan program
-python3 main.py --check    # uji logika CRUD
+python3 selfcheck.py       # uji logika CRUD
 ```
 
 Butuh Python 3.9+, tanpa `pip install` apa pun (murni standard library).
@@ -58,7 +58,8 @@ yang pernah dihapus.
 ## Struktur file
 
 ```
-main.py         # dataclass + data dummy + logika CRUD + menu CLI (satu file)
+main.py         # dataclass + data dummy + logika CRUD + menu CLI
+selfcheck.py    # uji otomatis logika (import dari main.py)
 PENJELASAN.md   # penjelasan kode baris per baris, untuk yang belum bisa ngoding
 README.md
 ```
@@ -72,7 +73,7 @@ Barang         dataclass frozen, validasi di __post_init__
 Inventory      semua aturan bisnis (CRUD, cari, laporan)
 aksi_*         satu fungsi per perintah menu
 jalankan_menu  satu loop menu generik, dipakai menu utama & menu kategori
-selfcheck()    uji logika, jalankan dengan --check
+selfcheck()    di selfcheck.py: uji logika, jalankan python3 selfcheck.py
 ```
 
 Model dibuat `frozen`, jadi setiap perubahan lewat `Inventory` memakai
@@ -81,7 +82,7 @@ Model dibuat `frozen`, jadi setiap perubahan lewat `Inventory` memakai
 ## Uji
 
 ```bash
-python3 main.py --check
+python3 selfcheck.py
 ```
 
 Output yang diharapkan: `OK: semua self-check lulus`
