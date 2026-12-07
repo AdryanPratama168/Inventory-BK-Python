@@ -55,6 +55,14 @@ urut di layar. Tidak ada nomor yang bolong setelah data dihapus, dan tidak ada
 ID yang bergeser — nomor barang baru tidak akan "aneh" hanya karena ada data
 yang pernah dihapus.
 
+## Struktur file
+
+```
+main.py         # dataclass + data dummy + logika CRUD + menu CLI (satu file)
+PENJELASAN.md   # penjelasan kode baris per baris, untuk yang belum bisa ngoding
+README.md
+```
+
 ## Cara kode disusun
 
 ```
