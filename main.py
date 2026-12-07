@@ -301,3 +301,14 @@ def main():
     print("=" * 46)
     jalankan_menu("Menu", MENU_UTAMA, Inventory())
     print("Terima kasih.")
+
+
+
+if __name__ == "__main__":
+    if "--check" in sys.argv:
+        selfcheck()
+    else:
+        try:
+            main()
+        except (KeyboardInterrupt, EOFError):
+            print("\nDibatalkan. Keluar.")

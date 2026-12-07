@@ -38,7 +38,7 @@ pernah berubah. Tutup program, data kembali ke kondisi awal.
 | 4. Ubah barang | dicari lewat SKU; kosongkan input = nilai lama dipertahankan |
 | 5. Hapus barang | dicari lewat SKU, dengan konfirmasi y/n |
 | 6. Kelola kategori | tambah / ubah / hapus kategori (lewat nama) |
-| 7. Laporan | jumlah jenis barang dan total nilai stok |
+| 7. Laporan | rekap per kategori (jenis, total stok, nilai stok) + total keseluruhan |
 
 Aturan yang dijaga program:
 
@@ -54,6 +54,14 @@ Barang dikenali **SKU** dan kategori dikenali **nama**, jadi tidak ada nomor
 urut di layar. Tidak ada nomor yang bolong setelah data dihapus, dan tidak ada
 ID yang bergeser — nomor barang baru tidak akan "aneh" hanya karena ada data
 yang pernah dihapus.
+
+## Struktur file
+
+```
+main.py         # dataclass + data dummy + logika CRUD + menu CLI (satu file)
+PENJELASAN.md   # penjelasan kode baris per baris, untuk yang belum bisa ngoding
+README.md
+```
 
 ## Cara kode disusun
 
