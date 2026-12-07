@@ -656,11 +656,24 @@ mendapat dua kali `0. Kembali` — satu dari dirinya, satu dari menu induk.
 
 ```python
 def aksi_laporan(inv):
-    print("  Jumlah jenis barang :", len(inv.barang))
-    print("  Total nilai stok    :", rupiah(inv.total_nilai()))
+    print("\n  Rekap per kategori:")
+    tabel(("Kategori", "Jenis", "Total Stok", "Nilai Stok"),
+          [(nama, jenis, stok, rupiah(nilai))
+           for nama, jenis, stok, nilai in inv.rekap_per_kategori()])
+    print(f"\n  Jumlah jenis barang : {len(inv.barang)}")
+    print(f"  Total stok          : {inv.total_stok()}")
+    print(f"  Total nilai stok    : {rupiah(inv.total_nilai())}")
 ```
 
-Dua angka: berapa jenis barang, dan berapa total nilai stoknya.
+Tiga angka penutup: berapa jenis barang, berapa total stok (semua unit
+dijumlahkan), dan berapa total nilainya. Rekap tabel di atasnya berasal dari
+`Inventory.rekap_per_kategori()`, yang mengelompokkan barang per kategori dan
+menjumlahkan jenis, stok, serta nilai di masing-masing kategori.
+
+`rekap.setdefault(b.kategori, [0, 0, 0])` = ambil baris rekap untuk kategori ini;
+kalau belum ada, buat baru dengan tiga angka nol. Karena rekap diisi dulu dengan
+**semua** kategori (termasuk yang belum punya barang), kategori kosong tetap
+muncul dengan angka 0 — bukan hilang dari laporan.
 
 ---
 

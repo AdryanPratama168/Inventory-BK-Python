@@ -38,7 +38,7 @@ pernah berubah. Tutup program, data kembali ke kondisi awal.
 | 4. Ubah barang | dicari lewat SKU; kosongkan input = nilai lama dipertahankan |
 | 5. Hapus barang | dicari lewat SKU, dengan konfirmasi y/n |
 | 6. Kelola kategori | tambah / ubah / hapus kategori (lewat nama) |
-| 7. Laporan | jumlah jenis barang dan total nilai stok |
+| 7. Laporan | rekap per kategori (jenis, total stok, nilai stok) + total keseluruhan |
 
 Aturan yang dijaga program:
 

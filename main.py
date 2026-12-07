@@ -70,6 +70,19 @@ class Inventory:
     def total_nilai(self):
         return sum(b.harga * b.stok for b in self.barang.values())
 
+    def total_stok(self):
+        return sum(b.stok for b in self.barang.values())
+
+    def rekap_per_kategori(self):
+        """[(nama_kategori, jumlah_jenis, total_stok, total_nilai), ...]"""
+        rekap = {k.nama: [0, 0, 0] for k in self.kategori.values()}
+        for b in self.barang.values():
+            baris = rekap.setdefault(b.kategori, [0, 0, 0])
+            baris[0] += 1
+            baris[1] += b.stok
+            baris[2] += b.harga * b.stok
+        return [(nama, *angka) for nama, angka in rekap.items()]
+
     # --- CRUD kategori ---
     def tambah_kategori(self, nama):
         nama = nama.strip()
@@ -239,8 +252,13 @@ def aksi_kategori_hapus(inv):
 
 
 def aksi_laporan(inv):
-    print("  Jumlah jenis barang :", len(inv.barang))
-    print("  Total nilai stok    :", rupiah(inv.total_nilai()))
+    print("\n  Rekap per kategori:")
+    tabel(("Kategori", "Jenis", "Total Stok", "Nilai Stok"),
+          [(nama, jenis, stok, rupiah(nilai))
+           for nama, jenis, stok, nilai in inv.rekap_per_kategori()])
+    print(f"\n  Jumlah jenis barang : {len(inv.barang)}")
+    print(f"  Total stok          : {inv.total_stok()}")
+    print(f"  Total nilai stok    : {rupiah(inv.total_nilai())}")
 
 
 # ---------------------------------------------------------------- menu
@@ -363,6 +381,12 @@ def selfcheck():
 
     # hitungan & sumber dummy utuh
     assert inv.total_nilai() == sum(x.harga * x.stok for x in inv.barang.values())
+    assert inv.total_stok() == sum(x.stok for x in inv.barang.values())
+    rekap = inv.rekap_per_kategori()
+    assert sum(r[1] for r in rekap) == len(inv.barang)          # jenis
+    assert sum(r[2] for r in rekap) == inv.total_stok()         # stok
+    assert sum(r[3] for r in rekap) == inv.total_nilai()        # nilai
+    assert len(rekap) == len(inv.kategori)                      # kategori kosong ikut tampil
     assert DUMMY_BARANG[0][0] == "ELK-001"
     print("OK: semua self-check lulus")
 
