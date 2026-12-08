@@ -93,15 +93,18 @@ class Inventory:
 
     def ubah_kategori(self, nama_lama, nama_baru):
         """Ganti nama kategori sekaligus memperbarui semua barang di dalamnya."""
-        lama = self.kategori.pop(nama_lama.strip().casefold(), None)
-        if not lama:
-            raise ValueError(f"Kategori '{nama_lama}' tidak ada")
+        lama = self.kategori_by_nama(nama_lama)
+        kunci_lama = lama.nama.casefold()
         nama_baru = nama_baru.strip()
-        if nama_baru.casefold() in self.kategori:
+        kunci_baru = nama_baru.casefold()
+        if kunci_baru in self.kategori and kunci_baru != kunci_lama:
             raise ValueError(f"Kategori '{nama_baru}' sudah ada")
-        self.kategori[nama_baru.casefold()] = baru = replace(lama, nama=nama_baru)
+        baru = replace(lama, nama=nama_baru)  # memicu validasi nama kosong
+        if kunci_baru != kunci_lama:
+            del self.kategori[kunci_lama]
+        self.kategori[kunci_baru] = baru
         for sku, b in self.barang.items():
-            if b.kategori.casefold() == lama.nama.casefold():
+            if b.kategori.casefold() == kunci_lama:
                 self.barang[sku] = replace(b, kategori=baru.nama)
         return baru
 
@@ -130,8 +133,12 @@ class Inventory:
     def ubah_barang(self, sku_lama, **perubahan):
         """ubah_barang("ELK-002", stok=2) — field yang tidak disebut tetap."""
         lama = self.barang_by_sku(sku_lama)
+        if "sku" in perubahan:
+            perubahan["sku"] = perubahan["sku"].strip()
+        if "nama" in perubahan:
+            perubahan["nama"] = perubahan["nama"].strip()
         baru = replace(lama, **perubahan)
-        self.kategori_by_nama(baru.kategori)
+        baru = replace(baru, kategori=self.kategori_by_nama(baru.kategori).nama)
         if baru.sku.casefold() != lama.sku.casefold():
             if baru.sku.casefold() in self.barang:
                 raise ValueError(f"SKU '{baru.sku}' sudah dipakai barang lain")
@@ -180,7 +187,7 @@ def tanya_angka(prompt, default=None):
         jawab = input(prompt).strip()
         if not jawab and default is not None:
             return default
-        if jawab.isdigit():
+        if jawab.isascii() and jawab.isdigit():
             return int(jawab)
         print("  ! Masukkan angka bulat >= 0")
 
@@ -243,6 +250,7 @@ def aksi_kategori_ubah(inv):
 
 def aksi_kategori_hapus(inv):
     nama = tanya("  Nama kategori yang dihapus: ")
+    inv.kategori_by_nama(nama)          # error "tidak ada" muncul sebelum konfirmasi
     if konfirmasi(f"  Hapus kategori '{nama}'?"):
         inv.hapus_kategori(nama)
         print("  OK: kategori dihapus")
